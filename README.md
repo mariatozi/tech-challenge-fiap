@@ -108,51 +108,57 @@ Para interromper um treinamento em execução, pressione Ctrl+C.
 docker compose down
 ```
 
-## Tela do Médico com Ollama no Windows
+## Executar a Tela do Médico localmente no Windows
 
-Com as dependências do projeto instaladas no ambiente Python, inicie o Ollama.
-Se o aplicativo do Ollama já estiver aberto, o serviço local deve estar disponível.
-No PowerShell, na raiz do repositório:
+Tenha o Python 3.12 e o Ollama instalados. Na primeira execução, abra o
+PowerShell na raiz do projeto e prepare o ambiente:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt "scikit-learn==1.7.2" "xgboost==3.4.1"
+```
+
+Com o Ollama aberto, baixe o modelo de texto uma vez:
 
 ```powershell
 ollama pull llama3.2:3b
-$env:PYTHONPATH = "src"
-python -m streamlit run streamlit_app.py --server.address=127.0.0.1
 ```
 
-Para usar outro modelo local instalado, defina `$env:OLLAMA_MODEL` antes de iniciar a tela.
-O rascunho usa a ficha preenchida e funciona de forma independente do classificador.
-O escore experimental aparece quando o artefato de classificação está disponível.
+Para iniciar a aplicação, execute na raiz do projeto:
 
-## Entrega integrada da Fase 1
-
-A partir da raiz da solução no Windows, adicione uma célula ao final de cada
-notebook e execute a célula na sessão onde os modelos já foram treinados. Se a
-sessão foi encerrada sem exportação, execute o treinamento original para
-recriar os modelos.
-
-No notebook tabular:
-
-```python
-%run scripts/exportar_tabulares.py
-exportar_tabulares(best_model, modelo_rf, best_xgb)
+```powershell
+.\iniciar_tela.cmd
 ```
 
-No notebook de imagens:
+Abra [http://127.0.0.1:8501](http://127.0.0.1:8501). Para usar outro modelo
+já instalado no Ollama, defina `$env:OLLAMA_MODEL` na mesma janela do
+PowerShell antes de executar o script.
 
-```python
-%run scripts/exportar_imagens.py
-exportar_imagens(model_mobilenet, model_resnet, model_efficientnet, class_to_idx)
-```
+## Usar ou exportar os modelos da Fase 1
 
-Se o diretório atual do kernel for `notebooks`, use `%run ../scripts/...`
-em vez de `%run scripts/...`. Use no Streamlit as mesmas versões de
-scikit-learn, XGBoost e TensorFlow usadas para exportar os modelos. Carregue
-somente artefatos gerados pela equipe.
+Se a pasta `artifacts/` já contém os modelos exportados, use esses
+arquivos na interface. Para gerar os artefatos, abra o notebook
+correspondente:
 
-Com a .venv disponível e o Ollama aberto, rode `./iniciar_tela.cmd` no PowerShell.
-Na ficha, selecione o classificador tabular e preencha os campos da Fase 1.
-Para analisar uma imagem, selecione a rede e envie um JPEG do conjunto de teste.
-As previsões são exibidas antes do rascunho e enviadas ao Ollama como saídas
-experimentais separadas. Compare a classe e o escore de cada modelo com a
-mesma entrada no notebook.
+- `notebooks/TechC1_Treinamento_Modelos.ipynb` exporta Regressão Logística,
+  Random Forest e XGBoost.
+- `notebooks/TechC1_Imagens.ipynb` exporta MobileNet, ResNet50 e
+  EfficientNetB0.
+
+Os dois notebooks já têm uma célula de exportação no final. Se os modelos
+estiverem na memória do mesmo kernel, execute essa célula. Em uma sessão
+nova, execute o notebook inteiro. Os artefatos são gravados em
+`artifacts/`. Use no Streamlit as mesmas versões de scikit-learn e
+XGBoost usadas na exportação dos modelos tabulares e uma versão do
+TensorFlow compatível com os modelos de imagem.
+
+Na tela, selecione um classificador tabular e preencha os campos da
+Fase 1. Para executar um modelo de imagem, selecione a rede e envie
+um JPEG do conjunto de teste. Marque a confirmação de dados fictícios
+e clique em **Gerar rascunho para revisão médica**.
+
+A tela exibe as classes e os escores experimentais antes do rascunho.
+O Ollama recebe a ficha e as previsões disponíveis para gerar o texto
+de apoio à revisão. Se nenhum classificador for selecionado, o rascunho
+usa somente os dados da ficha. Para verificar a integração, compare a
+classe e o escore exibidos com a saída do notebook para a mesma entrada.
