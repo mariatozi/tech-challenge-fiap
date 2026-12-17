@@ -13,97 +13,146 @@
 [Visualizar ou baixar o PDF](docs/TechChallenge.pdf)
 
 
-## Estrutura
+## Estrutura do projeto
 
-```
 tech-challenge-fiap/
-├── src/tech_challenge/      # Código-fonte principal (pacote Python)
-│   └── main.py              # Ponto de entrada
-├── scripts/                 # Scripts avulsos (ETL, automações, etc.)
+├── streamlit_app.py
+├── iniciar_tela.cmd
+├── src/tech_challenge/
+│   ├── clinical/                 # Preparação dos dados e inferência
+│   └── llm/clinical_opinion.py    # Integração com o Ollama
+├── scripts/
+│   ├── exportar_tabulares.py
+│   └── exportar_imagens.py
 ├── notebooks/
-│   ├── TechC1_Treinamento_Modelos.ipynb  # Modelos tradicionais
-│   └── TechC1_Imagens.ipynb              # Deep Learning
-├── outputs/
-├── data/                    # Dados locais (ignorados pelo git)
-├── tests/                   # Testes (pytest)
-├── requirements.txt         # Dependências
+│   ├── TechC1_Treinamento_Modelos.ipynb
+│   └── TechC1_Imagens.ipynb
+├── artifacts/                     # Modelos exportados
+├── outputs/                       # Notebooks executados
+├── data/
+├── docs/
+├── tests/
+├── requirements.txt
 ├── Dockerfile
-├── compose.yaml
-├── .gitignore
-└── .dockerignore
-```
+└── compose.yaml
 
-## Rodando localmente
+## Executar a aplicação com Docker Compose
 
-```bash
+Abra o Docker Desktop e confirme que os modelos exportados estão em
+artifacts/. Na raiz do projeto, execute no PowerShell:
+
+docker compose --profile entrega config --quiet
+docker compose --profile entrega up -d --build aplicacao
+docker compose --profile entrega ps -a
+
+Abra http://127.0.0.1:8501 (http://127.0.0.1:8501) no navegador. Na
+primeira execução, o serviço baixar-modelo baixa o llama3.2:3b e deve
+terminar com Exited (0). O Streamlit inicia depois que o modelo
+estiver disponível. O volume do Docker guarda o modelo para as
+próximas execuções.
+
+O Ollama roda no contêiner e usa a API local. Quem executa a entrega
+precisa do Docker Desktop e dos artefatos do projeto, sem instalar o
+Ollama diretamente no Windows ou configurar uma chave de API.
+
+Para acompanhar a inicialização:
+
+docker compose --profile entrega logs -f baixar-modelo aplicacao
+
+Para encerrar a aplicação:
+
+docker compose --profile entrega down
+
+## Executar a aplicação localmente no Windows
+
+Esta opção usa Python e o Ollama instalados no Windows. Na raiz do
+projeto, execute no PowerShell:
+
 python -m venv .venv
-.venv\Scripts\activate        # Windows
-python.exe -m pip install --upgrade pip
-pip install -r requirements.txt
-set PYTHONPATH=src            # Windows (Linux/Mac: export PYTHONPATH=src)
-python -m tech_challenge.main
-```
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-## Rodando Treino de Imagens Localmente (Nova Janela de Terminal - Windows)
-```bash
-jupyter nbconvert --to script notebooks/TechC1_Imagens.ipynb --output TechC1_Imagens.py
-Rename-Item -Path "notebooks\TechC1_Imagens.py.txt" -NewName "TechC1_Imagens.py"
-Start-Process cmd -ArgumentList '/k "set PYTHONPATH=src && .venv\Scripts\activate && python notebooks/TechC1_Imagens.py"'
-```
-## Rodando Treinamento de Modelos Localmente (Nova Janela de Terminal — Windows)
+Com o Ollama aberto, execute:
 
-```powershell
-jupyter nbconvert --to script notebooks/TechC1_Treinamento_Modelos.ipynb --output TechC1_Treinamento_Modelos.py
-Rename-Item -Path "notebooks\TechC1_Treinamento_Modelos.py.txt" -NewName "TechC1_Treinamento_Modelos.py"
-Start-Process cmd -ArgumentList '/k "set PYTHONPATH=src && .venv\Scripts\activate && python notebooks/TechC1_Treinamento_Modelos.py"'
-```
+ollama pull llama3.2:3b
+.\iniciar_tela.cmd
 
-## Rodando os treinamentos com Docker Compose
+A tela abre em http://127.0.0.1:8501 (http://127.0.0.1:8501).
+Para usar outro modelo local instalado, defina $env:OLLAMA_MODEL
+na mesma janela antes de iniciar a aplicação.
 
-### Construir a imagem
+## Modelos e artefatos da Fase 1
 
-```bash
-docker compose build
-```
+| Tipo | Modelo | Arquivo ou pasta em artifacts/ |
+|---|---|---|
+| Tabular | Regressão Logística | fase1_logistica.joblib |
+| Tabular | Random Forest | fase1_random_forest.joblib |
+| Tabular | XGBoost | fase1_xgboost.joblib |
+| Imagem | MobileNet | fase1_mobilenet/ |
+| Imagem | ResNet50 | fase1_resnet50/ |
+| Imagem | EfficientNetB0 | fase1_efficientnet/ |
 
-### Treinamento dos modelos
+Distribua o projeto com os artefatos usados na demonstração. Para carregar
+os modelos tabulares exportados nesta entrega, use scikit-learn==1.7.2
+e xgboost==3.4.1. Para cada modelo de imagem, inclua a pasta exportada
+completa, com classes.json, e use uma versão do TensorFlow compatível
+com a exportação.
 
-Executa Regressão Logística, Random Forest, XGBoost e a comparação dos modelos:
+## Treinar e exportar os modelos
 
-```bash
-docker compose run --rm treinamento \
-  jupyter nbconvert --execute --to notebook \
-  --ExecutePreprocessor.timeout=-1 \
-  --output-dir=/app/outputs \
-  /app/notebooks/TechC1_Treinamento_Modelos.ipynb
-```
+Os dois notebooks têm uma célula final de exportação. Se os modelos
+já estiverem na memória do kernel, execute somente essa célula.
+Em uma sessão nova, execute o notebook inteiro.
 
-### Treinamento de imagens
+### Treinamento com Docker Compose
 
-Executa os modelos MobileNet, ResNet50 e EfficientNet:
+Para treinar Regressão Logística, Random Forest e XGBoost:
 
-```bash
-docker compose run --rm treinamento \
-  jupyter nbconvert --execute --to notebook \
-  --ExecutePreprocessor.timeout=-1 \
-  --output-dir=/app/outputs \
-  /app/notebooks/TechC1_Imagens.ipynb
-```
+docker compose run --build --rm treinamento jupyter nbconvert --execute --to notebook --ExecutePreprocessor.timeout=-1 --output-dir=/app/outputs /app/notebooks/TechC1_Treinamento_Modelos.ipynb
 
-Os notebooks executados serão gravados na pasta local outputs/.
+Para treinar MobileNet, ResNet50 e EfficientNetB0:
 
-Os arquivos da pasta data/ ficam disponíveis no container em /app/data como somente leitura.
+docker compose run --build --rm treinamento jupyter nbconvert --execute --to notebook --ExecutePreprocessor.timeout=-1 --output-dir=/app/outputs /app/notebooks/TechC1_Imagens.ipynb
 
-### Após alterar o código, os notebooks ou o arquivo requirements.txt, reconstrua a imagem:
+Os notebooks executados são gravados em outputs/ e os modelos
+exportados ficam em artifacts/. O serviço de treinamento monta
+data/ em /app/data para leitura.
 
-```bash
-docker compose build
-```
+### Treinamento local no Windows
 
-Para interromper um treinamento em execução, pressione Ctrl+C.
+Com as dependências instaladas na .venv, execute na raiz do projeto:
 
-### Para remover a rede e outros recursos criados pelo Compose:
+.\.venv\Scripts\python.exe -m nbconvert --execute --to notebook --ExecutePreprocessor.timeout=-1 --output-dir=outputs --output=TechC1_Treinamento_Modelos_executado.ipynb notebooks\TechC1_Treinamento_Modelos.ipynb
 
-```bash
-docker compose down
-```
+.\.venv\Scripts\python.exe -m nbconvert --execute --to notebook --ExecutePreprocessor.timeout=-1 --output-dir=outputs --output=TechC1_Imagens_executado.ipynb notebooks\TechC1_Imagens.ipynb
+
+## Gerar o rascunho para revisão médica
+
+1. Preencha uma ficha fictícia. A aplicação calcula o IMC quando há peso
+   e altura e o campo de IMC informado fica em branco.
+2. Para executar uma previsão tabular, selecione o classificador e
+   preencha os campos específicos da Fase 1.
+3. Para executar uma previsão de imagem, selecione a rede e envie um JPEG
+   do conjunto de teste.
+4. Marque a confirmação de dados fictícios e clique em
+   Gerar rascunho para revisão médica.
+5. Confira as classes e os escores exibidos e revise o rascunho.
+
+### Como a previsão chega ao parecer
+
+Os classificadores geram as classes e os escores experimentais. O Python
+monta o resumo factual e os achados com os valores da ficha. O Ollama
+recebe a ficha e as previsões disponíveis, identifica pontos de atenção,
+prioriza perguntas de revisão e apresenta a interpretação e as
+limitações do caso.
+
+A aplicação valida a estrutura do retorno do Ollama e confere os IDs das
+perguntas selecionadas. O profissional responsável revisa a interpretação
+com base na ficha e nas previsões exibidas. A explicabilidade individual,
+como contribuições SHAP por paciente, é uma etapa futura da integração.
+
+## Validar a entrega
+
+Use uma ficha e uma imagem de referência. Compare a classe e o escore
+da tela com o retorno dos notebooks para as mesmas entradas. Teste
+também o envio sem imagem e confira se a interpretação do rascunho
+preserva os dados informados e identifica a origem das previsões.
