@@ -13,8 +13,17 @@
 [Visualizar ou baixar o PDF](docs/TechChallenge.pdf)
 
 
+## Sobre o projeto
+
+A Fase 1 treina modelos tabulares e de imagem para o estudo de osteoporose.
+A Fase 2 usa esses modelos na Tela do Médico, uma aplicação Streamlit
+que recebe a ficha e usa o Ollama para gerar um rascunho para revisão médica.
+
+Use fichas fictícias e imagens de teste sem dados identificáveis.
+
 ## Estrutura do projeto
 
+```text
 tech-challenge-fiap/
 ├── streamlit_app.py
 ├── iniciar_tela.cmd
@@ -35,17 +44,22 @@ tech-challenge-fiap/
 ├── requirements.txt
 ├── Dockerfile
 └── compose.yaml
+```
 
 ## Executar a aplicação com Docker Compose
 
-Abra o Docker Desktop e confirme que os modelos exportados estão em
-artifacts/. Na raiz do projeto, execute no PowerShell:
+Esta modalidade requer o perfil `entrega` no arquivo `compose.yaml`.
 
+Abra o Docker Desktop e confirme que os modelos exportados estão em
+artifacts/. Execute os comandos abaixo no PowerShell, na raiz do projeto.
+
+```powershell
 docker compose --profile entrega config --quiet
 docker compose --profile entrega up -d --build aplicacao
 docker compose --profile entrega ps -a
+```
 
-Abra http://127.0.0.1:8501 (http://127.0.0.1:8501) no navegador. Na
+Abra [http://127.0.0.1:8501](http://127.0.0.1:8501) no navegador. Na
 primeira execução, o serviço baixar-modelo baixa o llama3.2:3b e deve
 terminar com Exited (0). O Streamlit inicia depois que o modelo
 estiver disponível. O volume do Docker guarda o modelo para as
@@ -55,41 +69,49 @@ O Ollama roda no contêiner e usa a API local. Quem executa a entrega
 precisa do Docker Desktop e dos artefatos do projeto, sem instalar o
 Ollama diretamente no Windows ou configurar uma chave de API.
 
-Para acompanhar a inicialização:
+Acompanhe a inicialização com o comando abaixo.
 
+```powershell
 docker compose --profile entrega logs -f baixar-modelo aplicacao
+```
 
-Para encerrar a aplicação:
+Encerre a aplicação com o comando abaixo.
 
+```powershell
 docker compose --profile entrega down
+```
 
 ## Executar a aplicação localmente no Windows
 
 Esta opção usa Python e o Ollama instalados no Windows. Na raiz do
 projeto, execute no PowerShell:
 
+```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
-Com o Ollama aberto, execute:
+Com o Ollama aberto, execute os comandos abaixo.
 
+```powershell
 ollama pull llama3.2:3b
 .\iniciar_tela.cmd
+```
 
-A tela abre em http://127.0.0.1:8501 (http://127.0.0.1:8501).
+A tela abre em [http://127.0.0.1:8501](http://127.0.0.1:8501).
 Para usar outro modelo local instalado, defina $env:OLLAMA_MODEL
 na mesma janela antes de iniciar a aplicação.
 
 ## Modelos e artefatos da Fase 1
 
-| Tipo | Modelo | Arquivo ou pasta em artifacts/ |
+| Tipo | Modelo | Arquivo ou pasta em `artifacts/` |
 |---|---|---|
-| Tabular | Regressão Logística | fase1_logistica.joblib |
-| Tabular | Random Forest | fase1_random_forest.joblib |
-| Tabular | XGBoost | fase1_xgboost.joblib |
-| Imagem | MobileNet | fase1_mobilenet/ |
-| Imagem | ResNet50 | fase1_resnet50/ |
-| Imagem | EfficientNetB0 | fase1_efficientnet/ |
+| Tabular | Regressão Logística | `fase1_logistica.joblib` |
+| Tabular | Random Forest | `fase1_random_forest.joblib` |
+| Tabular | XGBoost | `fase1_xgboost.joblib` |
+| Imagem | MobileNet | `fase1_mobilenet/` |
+| Imagem | ResNet50 | `fase1_resnet50/` |
+| Imagem | EfficientNetB0 | `fase1_efficientnet/` |
 
 Distribua o projeto com os artefatos usados na demonstração. Para carregar
 os modelos tabulares exportados nesta entrega, use scikit-learn==1.7.2
@@ -107,11 +129,15 @@ Em uma sessão nova, execute o notebook inteiro.
 
 Para treinar Regressão Logística, Random Forest e XGBoost:
 
+```powershell
 docker compose run --build --rm treinamento jupyter nbconvert --execute --to notebook --ExecutePreprocessor.timeout=-1 --output-dir=/app/outputs /app/notebooks/TechC1_Treinamento_Modelos.ipynb
+```
 
 Para treinar MobileNet, ResNet50 e EfficientNetB0:
 
+```powershell
 docker compose run --build --rm treinamento jupyter nbconvert --execute --to notebook --ExecutePreprocessor.timeout=-1 --output-dir=/app/outputs /app/notebooks/TechC1_Imagens.ipynb
+```
 
 Os notebooks executados são gravados em outputs/ e os modelos
 exportados ficam em artifacts/. O serviço de treinamento monta
@@ -121,9 +147,13 @@ data/ em /app/data para leitura.
 
 Com as dependências instaladas na .venv, execute na raiz do projeto:
 
+```powershell
 .\.venv\Scripts\python.exe -m nbconvert --execute --to notebook --ExecutePreprocessor.timeout=-1 --output-dir=outputs --output=TechC1_Treinamento_Modelos_executado.ipynb notebooks\TechC1_Treinamento_Modelos.ipynb
+```
 
+```powershell
 .\.venv\Scripts\python.exe -m nbconvert --execute --to notebook --ExecutePreprocessor.timeout=-1 --output-dir=outputs --output=TechC1_Imagens_executado.ipynb notebooks\TechC1_Imagens.ipynb
+```
 
 ## Gerar o rascunho para revisão médica
 
@@ -134,7 +164,7 @@ Com as dependências instaladas na .venv, execute na raiz do projeto:
 3. Para executar uma previsão de imagem, selecione a rede e envie um JPEG
    do conjunto de teste.
 4. Marque a confirmação de dados fictícios e clique em
-   Gerar rascunho para revisão médica.
+   **Gerar rascunho para revisão médica**.
 5. Confira as classes e os escores exibidos e revise o rascunho.
 
 ### Como a previsão chega ao parecer
